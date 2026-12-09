@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta name="description" content="Whiphound — демонстрационная витрина намордников для борзых с примером таблицы размеров.">
+  <title>Whiphound — витрина для борзых</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#top">Whiphound</a>
+      <nav aria-label="Разделы витрины">
+        <a href="#gallery">Галерея</a>
+        <a href="#sizes">Размеры</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <h1 id="hero-title">Намордники<br>для борзых</h1>
+          <p>Витрина Whiphound. Рассмотрите модель на уиппете и сравните размеры по двум замерам.</p>
+          <a class="button" href="#sizes">Сравнить размеры <span aria-hidden="true">↓</span></a>
+        </div>
+        <img class="hero-photo" src="images/whippet.webp" alt="Уиппет в бирюзовом наморднике" width="1300" height="867">
+      </div>
+    </section>
+
+    <section id="gallery" class="wrap section gallery" aria-labelledby="gallery-title">
+      <div class="section-copy">
+        <h2 id="gallery-title">Модель<br>на уиппете</h2>
+        <p>На общем плане видны посадка и крепление. В крупном плане можно рассмотреть форму корзины и заклёпки.</p>
+        <div class="view-controls" aria-label="Ракурс фотографии">
+          <button type="button" aria-pressed="true" data-view="full">Общий план</button>
+          <button type="button" aria-pressed="false" data-view="detail">Детали</button>
+        </div>
+      </div>
+      <figure class="gallery-photo" id="model-photo">
+        <img src="images/whippet.webp" alt="Модель Whiphound на уиппете, вид сбоку" width="1300" height="867">
+      </figure>
+    </section>
+
+    <section id="sizes" class="sizes" aria-labelledby="size-title">
+      <div class="wrap section sizes-inner">
+        <div class="section-copy">
+          <h2 id="size-title">Подбор размера</h2>
+          <p>Сравните длину и обхват морды с примерными диапазонами из каталога. Точный размер зависит от модели и посадки.</p>
+        </div>
+        <table aria-label="Примерные размеры намордников">
+          <thead>
+            <tr>
+              <th scope="col">Размер</th>
+              <th scope="col">Обхват морды, см</th>
+              <th scope="col">Длина морды, см</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">XS</th><td>20–23</td><td>7–8</td></tr>
+            <tr><th scope="row">S</th><td>23–26</td><td>8–9</td></tr>
+            <tr><th scope="row">M</th><td>26–29</td><td>9–10</td></tr>
+            <tr><th scope="row">L</th><td>29–32</td><td>10–11</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <img src="images/whiphound-mark.webp" alt="Whiphound" width="1300" height="538">
+      <p>Демоверсия витрины для портфолио</p>
+    </div>
+  </footer>
+</body>
+</html>
