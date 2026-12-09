@@ -5,10 +5,10 @@ from excel_utils import append_to_excel
 from datetime import datetime
 import logging
 
-BOT_TOKEN = "явки пароли"
-ADMIN_ID = "явки пароли"
-XLSX_PATH = "/явки пароли"
-POLICY_URL = "явки пароли"
+BOT_TOKEN = os.environ["BOT_TOKEN"]
+ADMIN_ID = int(os.environ["ADMIN_ID"])
+XLSX_PATH = os.environ.get("XLSX_PATH", "orders.xlsx")
+POLICY_URL = os.environ["POLICY_URL"]
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
@@ -19,10 +19,32 @@ user_state = {}
 user_data = {}
 
 # ───────────────────────────────
+# Команда /excel — присылает актуальный файл
+# ───────────────────────────────
+@bot.message_handler(commands=['excel'])
+def send_excel(message):
+    if message.chat.type != "private" or message.from_user.id != ADMIN_ID:
+        bot.reply_to(message, "Выгрузка доступна только администратору в личном чате.")
+        return
+
+    try:
+        with open(XLSX_PATH, 'rb') as f:
+            bot.send_document(message.chat.id, f)
+        logging.info(f"Пользователь {message.from_user.id} запросил Excel-файл.")
+    except FileNotFoundError:
+        bot.reply_to(message, "Заявок пока нет.")
+    except OSError:
+        bot.reply_to(message, "Не удалось открыть таблицу.")
+        logging.exception("Не удалось открыть таблицу")
+
+# ───────────────────────────────
 # Этап 1. Старт + политика
 # ───────────────────────────────
 @bot.message_handler(commands=['start'])
 def start(message):
+    if message.chat.type != "private":
+        return
+
     markup = types.InlineKeyboardMarkup()
     btn_agree = types.InlineKeyboardButton("✅ Согласен", callback_data="agree")
     btn_policy = types.InlineKeyboardButton("📄 Читать политику", url=POLICY_URL)
@@ -34,12 +56,11 @@ def start(message):
         "на обработку персональных данных в соответствии с политикой конфиденциальности.",
         reply_markup=markup
     )
-    logging.info(f"Пользователь {message.from_user.id} запустил /start")
 
 # ───────────────────────────────
 # Этап 2. После согласия
 # ───────────────────────────────
-@bot.callback_query_handler(func=lambda call: call.data == "agree")
+@bot.callback_query_handler(func=lambda call: call.message and call.message.chat.type == "private" and call.data == "agree")
 def agreement(call):
     uid = call.from_user.id
     user_state[uid] = "awaiting_name"
@@ -49,28 +70,25 @@ def agreement(call):
         "Отлично! Напиши, пожалуйста, *имя* 👇",
         parse_mode="Markdown"
     )
-    logging.info(f"Пользователь {uid} согласился с политикой")
 
 # ───────────────────────────────
 # Этап 3. Имя → фамилия → телефон → адрес
 # ───────────────────────────────
-@bot.message_handler(func=lambda msg: user_state.get(msg.from_user.id) == "awaiting_name")
+@bot.message_handler(func=lambda msg: msg.chat.type == "private" and user_state.get(msg.from_user.id) == "awaiting_name")
 def get_name(message):
     uid = message.from_user.id
     user_data[uid]["name"] = message.text.strip()
     user_state[uid] = "awaiting_surname"
     bot.send_message(message.chat.id, "Теперь введи *фамилию* 👇", parse_mode="Markdown")
-    logging.info(f"{uid} указал имя: {message.text}")
 
-@bot.message_handler(func=lambda msg: user_state.get(msg.from_user.id) == "awaiting_surname")
+@bot.message_handler(func=lambda msg: msg.chat.type == "private" and user_state.get(msg.from_user.id) == "awaiting_surname")
 def get_surname(message):
     uid = message.from_user.id
     user_data[uid]["surname"] = message.text.strip()
     user_state[uid] = "awaiting_phone"
     bot.send_message(message.chat.id, "Укажи *номер телефона* 📞", parse_mode="Markdown")
-    logging.info(f"{uid} указал фамилию: {message.text}")
 
-@bot.message_handler(func=lambda msg: user_state.get(msg.from_user.id) == "awaiting_phone")
+@bot.message_handler(func=lambda msg: msg.chat.type == "private" and user_state.get(msg.from_user.id) == "awaiting_phone")
 def get_phone(message):
     uid = message.from_user.id
     user_data[uid]["phone"] = message.text.strip()
@@ -82,13 +100,11 @@ def get_phone(message):
         "Если это Московская область — 'МО, Реутов, адрес СДЭКа' 🏤",
         parse_mode="Markdown"
     )
-    logging.info(f"{uid} указал телефон: {message.text}")
 
-@bot.message_handler(func=lambda msg: user_state.get(msg.from_user.id) == "awaiting_address")
+@bot.message_handler(func=lambda msg: msg.chat.type == "private" and user_state.get(msg.from_user.id) == "awaiting_address")
 def get_address(message):
     uid = message.from_user.id
     user_data[uid]["address"] = message.text.strip()
-    user_state[uid] = None
 
     append_to_excel(
         XLSX_PATH,
@@ -100,25 +116,13 @@ def get_address(message):
         ]
     )
 
+    user_state.pop(uid)
+    user_data.pop(uid)
     bot.send_message(
         message.chat.id,
         "✅ Спасибо! Все данные получены.\n"
         "Я уже готовлю заявку для СДЭКа 🐕📦"
     )
-    logging.info(f"{uid} указал адрес: {message.text}")
 
-# ───────────────────────────────
-# Команда /excel — присылает актуальный файл
-# ───────────────────────────────
-@bot.message_handler(commands=['excel'])
-def send_excel(message):
-    try:
-        with open(XLSX_PATH, 'rb') as f:
-            bot.send_document(message.chat.id, f)
-        logging.info(f"Пользователь {message.from_user.id} запросил Excel-файл.")
-    except Exception as e:
-        bot.reply_to(message, f"⚠️ Ошибка при отправке Excel: {e}")
-        logging.error(f"Ошибка при отправке Excel: {e}")
-
-print("Бот запущен 🟢 (Excel mode)")
-bot.polling(none_stop=True)
+if __name__ == "__main__":
+    bot.polling(none_stop=True)

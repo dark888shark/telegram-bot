@@ -1,18 +1,37 @@
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from threading import Lock
+
 import openpyxl
 from openpyxl.utils import get_column_letter
 
+write_lock = Lock()
+
+
 def append_to_excel(path, row_data):
-    try:
-        wb = openpyxl.load_workbook(path)
-        ws = wb.active
-    except FileNotFoundError:
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.append(["Имя", "Телефон", "Адрес", "Дата"])
+    path = Path(path)
+    with write_lock:
+        try:
+            workbook = openpyxl.load_workbook(path)
+            sheet = workbook.active
+        except FileNotFoundError:
+            workbook = openpyxl.Workbook()
+            sheet = workbook.active
+            sheet.append(["Имя", "Телефон", "Адрес", "Дата"])
 
-    ws.append(row_data)
+        try:
+            sheet.append(row_data)
+            for cell in sheet[sheet.max_row]:
+                if isinstance(cell.value, str):
+                    cell.data_type = "s"
+                sheet.column_dimensions[get_column_letter(cell.column)].width = 25
 
-    for i, _ in enumerate(row_data, 1):
-        ws.column_dimensions[get_column_letter(i)].width = 25
-
-    wb.save(path)
+            with NamedTemporaryFile(dir=path.parent, suffix=".xlsx", delete=False) as temporary:
+                temporary_path = Path(temporary.name)
+            try:
+                workbook.save(temporary_path)
+                temporary_path.replace(path)
+            finally:
+                temporary_path.unlink(missing_ok=True)
+        finally:
+            workbook.close()
